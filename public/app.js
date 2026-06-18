@@ -477,3 +477,7 @@ async function route() {
 
 window.addEventListener("hashchange", route);
 route();
+
+setInterval(() => {
+  if (location.hash !== "#/admin") route();
+}, 60_000);

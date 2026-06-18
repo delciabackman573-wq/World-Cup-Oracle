@@ -73,6 +73,12 @@ node scripts/importOpenFootball2026.js
 
 也可以在网站后台点击“从 GitHub 刷新真实赛程”。导入后会清空旧比赛、写入 104 场 2026 世界杯赛程、保留源信息、生成预测，并对已带最终比分的比赛自动评分。
 
+网站启动后默认会自动同步一次 openfootball 数据源，之后每 10 分钟同步一次；前端首页、详情页和统计页每 60 秒自动重新拉取本地 API。要关闭服务器自动同步：
+
+```bash
+AUTO_SYNC_INTERVAL_MS=0 node server.js
+```
+
 ## 目录
 
 ```text

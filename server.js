@@ -8,7 +8,9 @@ const { scoreCompletedMatch, getStats } = require("./lib/scoring");
 const { importOpenFootball2026 } = require("./lib/openfootball");
 
 const PORT = Number(process.env.PORT || 3000);
+const AUTO_SYNC_INTERVAL_MS = Number(process.env.AUTO_SYNC_INTERVAL_MS || 10 * 60 * 1000);
 const PUBLIC_DIR = path.join(__dirname, "public");
+let importInProgress = false;
 
 initDb();
 seedIfEmpty();
@@ -344,11 +346,20 @@ async function handleApi(req, res, url) {
   }
 
   if (req.method === "POST" && pathname === "/api/import/openfootball") {
-    const result = await importOpenFootball2026();
-    json(res, 200, {
-      ...result,
-      sourceRecord: db.prepare("SELECT * FROM data_sources WHERE id = 1").get()
-    });
+    if (importInProgress) {
+      json(res, 409, { error: "Import already in progress" });
+      return;
+    }
+    importInProgress = true;
+    try {
+      const result = await importOpenFootball2026();
+      json(res, 200, {
+        ...result,
+        sourceRecord: db.prepare("SELECT * FROM data_sources WHERE id = 1").get()
+      });
+    } finally {
+      importInProgress = false;
+    }
     return;
   }
 
@@ -389,8 +400,25 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+async function syncOpenFootball(reason) {
+  if (AUTO_SYNC_INTERVAL_MS <= 0 || importInProgress) return;
+  importInProgress = true;
+  try {
+    const result = await importOpenFootball2026();
+    console.log(`[${new Date().toISOString()}] ${reason}: imported ${result.matchesImported} openfootball matches`);
+  } catch (error) {
+    console.warn(`[${new Date().toISOString()}] ${reason}: openfootball sync failed: ${error.message}`);
+  } finally {
+    importInProgress = false;
+  }
+}
+
 server.listen(PORT, () => {
   console.log(`赛博大仙 World Cup Oracle running at http://localhost:${PORT}`);
   console.log(`Latest seeded prediction count: ${db.prepare("SELECT COUNT(*) AS count FROM predictions").get().count}`);
   getLatestPrediction(1);
+  syncOpenFootball("startup sync");
+  if (AUTO_SYNC_INTERVAL_MS > 0) {
+    setInterval(() => syncOpenFootball("scheduled sync"), AUTO_SYNC_INTERVAL_MS);
+  }
 });
