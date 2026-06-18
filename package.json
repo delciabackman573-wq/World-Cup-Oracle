@@ -1,0 +1,16 @@
+{
+  "name": "worldcup-oracle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "赛博大仙 World Cup Oracle MVP",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "predict": "node scripts/runPredictions.js",
+    "import:worldcup": "node scripts/importOpenFootball2026.js"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
